@@ -27,7 +27,7 @@ let state,view,mode='img',tool='pan',ink=15,sel=0,placing=false
 let grid=false,boxes=false,errors=false,zoom=1,auto=true,dx=0,dy=0
 let job,drag,toastTimer,opening=0,historyBack=[],historyNext=[]
 const stage=$('stage'),screenCtx=$('canvas').getContext('2d')
-const opts=()=>({limit:+$('limit').value,dither:+$('dither').value,contrast:+$('contrast').value,ratio:$('ratio').value,sample:$('sample').value})
+const opts=()=>({limit:+$('limit').value,dither:+$('dither').value,brightness:+$("brightness").value,contrast:+$('contrast').value,ratio:$('ratio').value,sample:$('sample').value})
 function feedback(msg){
   $('notice').textContent=msg;$('notice').hidden=false
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').hidden=true,4300)
@@ -48,6 +48,8 @@ palette.forEach((v,i)=>{
   b.onclick=()=>color(i);$('palette').append(b)
 })
 function updateLabels(){
+  const brightness=+$("brightness").value
+  $("br").textContent=(brightness>0?"+":"")+brightness+"%"
   $('co').textContent=$('contrast').value+'%';$('li').textContent=$('limit').value+' / 32';$('di').textContent=$('dither').value+'%'
 }
 function setOptions(o){
@@ -293,7 +295,7 @@ function raster(input,o){
 function processImage(input,name,reset){
   const options=opts(),source=raster(input,options)
   job?.terminate()
-  const task=new Worker('worker.js');job=task;status()
+  const task=new Worker('worker.js?v=2');job=task;status()
   const done=({data})=>{
     if(job!==task)return
     task.terminate();job=null;status()

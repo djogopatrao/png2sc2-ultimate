@@ -7,7 +7,7 @@ Converta uma imagem para SCREEN 2, revise os detalhes com sprites e baixe o resu
 ## Editor
 
 1. Abra ou arraste uma imagem, um SC2 de 16 KiB com cabeçalho ou o par de camadas fundo.txt e sprites.json. Você também pode colar imagens.
-2. Escolha o enquadramento, a amostragem, o contraste, a retícula e o limite de sprites. **Converter imagem** recalcula as camadas a partir do original. Para manter edições manuais, salve as camadas antes.
+2. Escolha o enquadramento, a amostragem, o brilho, o contraste, a retícula e o limite de sprites. **Converter imagem** recalcula as camadas a partir do original. Para manter edições manuais, salve as camadas antes. O brilho usa uma curva de gama que preserva os extremos e a proporção entre os canais RGB. Comece com +40% para recuperar detalhes escuros. Em 0% a conversão permanece inalterada.
 3. Compare Original, Fundo, Sprites e Resultado. O alvo usado no mapa de diferenças é a imagem quantizada antes da restrição de duas cores.
 4. Edite o fundo com lápis e preenchimento. Para uma terceira cor, selecione Sprites, clique em + e marque a origem na tela. Edite os pixels na máscara de 16×16. O modo Análise exibe a ocupação por linha.
 5. Exporte o SC2, PNG indexado, DSK ou ZIP. Para retomar um projeto, extraia o ZIP e abra os dois arquivos de camadas juntos. O original e o histórico de edições ficam em memória até fechar a página.

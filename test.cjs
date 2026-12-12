@@ -5,6 +5,12 @@ const {execFileSync}=require('node:child_process')
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'png2sc2-'))
 async function test(){
   const input=Uint8Array.from({length:49152*4},(_,i)=>(i*57+(i>>5)*13)%256)
+  const solid=(v,brightness)=>convert(new Uint8Array(49152*4).fill(v),{limit:0,brightness}).bg[0]
+  assert.equal(solid(0,100),1)
+  assert.equal(solid(255,-100),15)
+  assert.notEqual(solid(60,40),solid(60,0))
+  assert.notEqual(solid(180,-40),solid(180,0))
+  assert.deepEqual(convert(input,{brightness:0}),convert(input))
   for(const limit of [0,8,32]){
     const doc=convert(input,{limit,dither:25})
     const {file,img,lines}=verify(doc)

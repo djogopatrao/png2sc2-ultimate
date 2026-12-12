@@ -48,6 +48,7 @@
 <section id="settings">
   <label>Enquadramento<select id="ratio"><option value="fit">Ajustar</option><option value="crop">Preencher</option><option value="stretch">Esticar</option></select></label>
   <label>Reamostragem<select id="sample"><option value="pixel">Pixel art</option><option value="smooth">Suave</option></select></label>
+  <label for="brightness">Brilho <output id="br"></output></label><input id="brightness" type="range" min="-100" max="100" value="0" title="Ajusta sombras e meios-tons preservando o preto e o branco">
   <label>Contraste <output id="co"></output></label><input id="contrast" type="range" min="50" max="180" value="100">
   <label>Retícula ordenada <output id="di"></output></label><input id="dither" type="range" min="0" max="100" step="5" value="0">
   <label>Limite de sprites <output id="li"></output></label><input id="limit" type="range" min="0" max="32" value="32">
@@ -76,5 +77,5 @@
 <footer><span id="status" role="status">Preparando tela…</span><div class="space"></div><code id="pos"></code><span>MSX1</span><span>SCREEN 2</span><span>16 KiB</span></footer>
 <dialog id="modal"><div class="row"><h2 id="title"></h2><div class="space"></div><button aria-label="Fechar" id="close">×</button></div><div id="content"></div></dialog>
 <div id="notice" role="alert" hidden></div>
-<script src="screen.js"></script><script src="demo.js"></script><script src="app.js"></script>
+<script src="screen.js?v=2"></script><script src="demo.js"></script><script src="app.js?v=2"></script>
 </body></html>

@@ -128,14 +128,20 @@ function verify({bg,ss}){
   return {...view,file}
 }
 // Minimize weighted RGB error independently in each aligned eight-pixel run.
-function convert(rgba,{limit=32,dither=0,contrast=100}={}){
+function convert(rgba,{limit=32,dither=0,contrast=100,brightness=0}={}){
   const bg=new Uint8Array(49152),target=bg.slice(),gain=new Float64Array(bg.length)
+  // Gamma on the peak channel keeps RGB ratios and leaves black and white fixed.
+  const gamma=2**(-brightness/50)
+  const scale=Float64Array.from({length:256},(_,v)=>v ? (v/255)**(gamma-1) : 1)
   const threshold=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5]
   const cost=new Float64Array(128),first=new Float64Array(8)
   for(let k=0;k<bg.length;k+=8){
     for(let i=0;i<8;i++){
       let p=i+k,d=(threshold[((p>>6)&12)+(p&3)]-7.5)*dither*.09
-      let r=(rgba[4*p]-128)*contrast/100+128+d,g=(rgba[4*p+1]-128)*contrast/100+128+d,b=(rgba[4*p+2]-128)*contrast/100+128+d
+      const j=4*p, factor=scale[Math.max(rgba[j],rgba[j+1],rgba[j+2])]
+      const r=(rgba[j]*factor-128)*contrast/100+128+d
+      const g=(rgba[j+1]*factor-128)*contrast/100+128+d
+      const b=(rgba[j+2]*factor-128)*contrast/100+128+d
       first[i]=Infinity
       for(let c=1;c<=15;c++){
         let q=colors[c],err=3*(r-q[0])**2+5*(g-q[1])**2+2*(b-q[2])**2
