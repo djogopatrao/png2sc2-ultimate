@@ -25,7 +25,7 @@ for(let b of document.querySelectorAll('[data-icon]')){
 }
 let state,view,mode='img',tool='pan',ink=15,sel=0,placing=false
 let grid=false,boxes=false,errors=false,zoom=1,auto=true,dx=0,dy=0
-let job,drag,toastTimer,opening=0,historyBack=[],historyNext=[]
+let delay,job,drag,toastTimer,opening=0,historyBack=[],historyNext=[]
 const stage=$('stage'),screenCtx=$('canvas').getContext('2d')
 const opts=()=>({limit:+$('limit').value,dither:+$('dither').value,brightness:+$("brightness").value,contrast:+$('contrast').value,ratio:$('ratio').value,sample:$('sample').value})
 function feedback(msg){
@@ -58,7 +58,8 @@ function setOptions(o){
 }
 function status(){
   $('status').classList.toggle('busy',!!job)
-  $('status').textContent=job?'Convertendo imagem…':state?'SC2 válido · 6.144 blocos verificados':'Preparando tela…'
+  $('status').textContent=job?(job.autoFit?'Ajustando imagem…':'Convertendo imagem…'):state?'SC2 válido · 6.144 blocos verificados':'Preparando tela…'
+  for(const el of document.querySelectorAll('#settings input,#settings select,#reset'))el.disabled=!state||!!job?.reset
   $('save').disabled=$('convert').disabled=!!job||!state
   $('undo').disabled=!!job||!historyBack.length
   $('redo').disabled=!!job||!historyNext.length
@@ -73,6 +74,9 @@ function commit(next,remember=true,reset=false){
   const result=verify(next)
   if(remember&&state){old(historyBack,state);historyNext=[]}
   state=next;view=result
+  $('hint').textContent=next.q!=null&&!next.edited
+    ? 'Semelhança com o original · '+formatScore(next.before)+' → '+formatScore(next.q)
+    : 'Os ajustes são aplicados automaticamente neste navegador.'
   if(reset){auto=true;dx=dy=0;sel=0;mode='img';errors=false;boxes=false;placing=false}
   sel=Math.max(0,Math.min(sel,state.ss.length-1))
   $('name').textContent=state.name;$('name').title=state.name
@@ -292,19 +296,33 @@ function raster(input,o){
   g.drawImage(input,Math.round((256-w)/2),Math.round((192-h)/2),w,h)
   return g.getImageData(0,0,256,192)
 }
-function processImage(input,name,reset){
-  const options=opts(),source=raster(input,options)
+const formatScore=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})
+function stopJob(){
+  clearTimeout(delay)
   job?.terminate()
-  const task=new Worker('worker.js?v=2');job=task;status()
+  job=null
+}
+function processImage(input,name,reset,autoFit=false){
+  stopJob()
+  const options=opts(),source=raster(input,options)
+  const task=new Worker('worker.js?v=3')
+  job=task;task.reset=reset;task.autoFit=autoFit;status()
   const done=({data})=>{
     if(job!==task)return
-    task.terminate();job=null;status()
-    if(data.error)return feedback(data.error)
-    safe(()=>{commit({...data,input,name,source,options},true,reset);show('img');setTool('pan');tab('settings')})
+    if(data.progress){$('status').textContent='Ajuste automático · teste '+data.progress;return}
+    stopJob();status()
+    if(data.error){if(state)setOptions(state.options);return feedback(data.error)}
+    safe(()=>{
+      const chosen=data.options||options
+      setOptions(chosen)
+      commit({...data,input,name,source,options:chosen},true,reset)
+      show('img')
+      if(reset){setTool('pan');tab('settings')}
+    })
   }
   task.onmessage=done
   task.onerror=()=>done({data:{error:'Falha no conversor. Abra o site via HTTP ou HTTPS.'}})
-  task.postMessage({rgba:source.data,options})
+  task.postMessage({rgba:source.data,options,autoFit})
 }
 function attach(doc,name){
   const source=imageOf(verify(doc).img)
@@ -315,7 +333,7 @@ function attach(doc,name){
 async function openFiles(list){
   if(!list.length)return
   const id=++opening
-  job?.terminate();job=null;status()
+  stopJob();if(state)setOptions(state.options);status()
   try{
     const f=list[0]
     if(list.length===2){
@@ -341,15 +359,37 @@ document.ondragleave=e=>{if(!e.relatedTarget)stage.classList.remove('drag')}
 document.ondrop=e=>{e.preventDefault();stage.classList.remove('drag');openFiles([...e.dataTransfer.files])}
 document.onpaste=e=>{if(e.clipboardData.files.length)openFiles([...e.clipboardData.files])}
 const defaults=opts()
-$('reset').onclick=()=>setOptions(defaults)
-$('example').onclick=()=>{opening++;setOptions(defaults);processImage(sunset(),'Farol.png',true)}
-$('convert').onclick=()=>{
-  if(state.edited||!state.target){
-    if(!confirm('Recalcular todos os pixels e sprites a partir do original? Você poderá desfazer.'))return
-  }
-  processImage(state.input,state.name,false)
+const tips={
+  ratio:['Enquadramento','Ajustar preserva a imagem inteira e adiciona margens pretas quando necessário. Preencher corta as bordas para ocupar a tela. Esticar usa os 256 × 192 pixels e pode deformar a imagem.'],
+  sample:['Reamostragem','Pixel art mantém bordas nítidas ao redimensionar. Suave mistura pixels vizinhos e pode reduzir serrilhados em fotos e ilustrações.'],
+  brightness:['Brilho','Aumente para revelar detalhes nas sombras ou diminua para escurecer os meios-tons. A curva de gama preserva o preto e o branco puros. Em 0% não há correção.'],
+  contrast:['Contraste','Acima de 100%, tons claros e escuros ficam mais separados. Reduza para recuperar detalhes que se confundem com preto ou branco.'],
+  dither:['Retícula ordenada','Alterna cores em um padrão de pontos para simular tons intermediários. Use 0% para letras e áreas sólidas. Aumente aos poucos para suavizar degradês.'],
+  limit:['Limite de sprites','Define quantos dos 32 sprites podem recuperar detalhes de cor. Use 0 para gerar só o fundo. O MSX1 exibe até quatro sprites por linha, mesmo quando há pixels transparentes.'],
+  convert:['Ajuste automático','Testa combinações de brilho, contraste e retícula. Compara estrutura, luminosidade e cores com o original redimensionado. Avalia os finalistas com sprites e mantém o ajuste atual se nenhum melhorar a pontuação. Quanto mais perto de 100, maior a semelhança. Confira a legibilidade dos textos e os rostos.']
 }
-$('settings').oninput=updateLabels
+for(const b of document.querySelectorAll('[data-help]')){
+  const [title,description]=tips[b.dataset.help]
+  b.title=description
+  b.onclick=()=>dialog(title,'<p>'+description+'</p>')
+}
+function adjust(autoFit=false){
+  updateLabels()
+  if(!state||job?.reset)return
+  if((state.edited||!state.target)&&!job&&
+     !confirm('Recalcular o fundo e os sprites? Isso substitui as camadas atuais. Você poderá desfazer.')){
+    setOptions(state.options);return
+  }
+  stopJob()
+  if(autoFit)return processImage(state.input,state.name,false,true)
+  job={terminate:()=>clearTimeout(delay)}
+  status()
+  delay=setTimeout(()=>processImage(state.input,state.name,false),100)
+}
+$('reset').onclick=()=>{setOptions(defaults);adjust()}
+$('example').onclick=()=>{opening++;setOptions(defaults);processImage(sunset(),'Farol.png',true)}
+$('convert').onclick=()=>adjust(true)
+$('settings').oninput=()=>adjust()
 function csv(){
   return bytes('y,quantidade,indices\n'+view.lines.map((l,y)=>[y,l.length,l.join(' ')].join(',')).join('\n')+'\n')
 }

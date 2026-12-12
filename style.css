@@ -129,3 +129,9 @@ body{overflow:auto;display:block}header{flex-wrap:wrap;gap:3px;padding:6px 8px}.
 main{flex:none}.top{min-height:44px;gap:4px}h1{font-size:11px;max-width:calc(100% - 250px)}.bottom{min-height:42px}#stage{height:min(74vw,60vh);flex:none}aside{width:100%;overflow:visible}#palette{grid-template-columns:repeat(16,1fr);gap:3px}#palette button{min-height:24px}#mask{max-width:300px;margin:auto}.summary{padding-bottom:48px}footer{position:fixed;bottom:0;left:0;right:0;gap:6px;font-size:10px}footer span:not(#status){display:none}#notice{width:90vw}
 }
 @media(max-width:430px){.brand b,#help svg+span{display:none}#open svg,#save svg{display:none}.top button{font-size:11px}#palette{grid-template-columns:repeat(8,1fr)}#palette button{aspect-ratio:auto;height:28px}}
+.param{display:flex;gap:6px;align-items:center;margin-bottom:12px}
+.param label{margin:0}
+.param output,.param select{margin-left:auto}
+.param select{max-width:47%}
+button.tip{padding:0;min-height:19px;width:19px;flex:none;border-radius:50%;border:1px solid var(--border-strong);color:var(--accent-text);font-size:12px}
+#settings .blue{padding:0 5px;white-space:nowrap}

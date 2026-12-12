@@ -235,4 +235,4 @@ async function indexed(p){
   return join(hex('89504e470d0a1a0a'),chunk('IHDR',join(be(256),be(192),Uint8Array.of(8,3,0,0,0))),chunk('PLTE',join(...colors)),chunk('IDAT',packed),chunk('IEND',new Uint8Array()))
 }
 const loader=bytes('10 COLOR 15,1,1\r\n20 SCREEN 2,2\r\n30 BLOAD "TELA.SC2",S\r\n40 IF STRIG(0)=0 THEN 40\r\n50 SCREEN 0:END\r\n\x1a')
-if(typeof module!=='undefined')module.exports={verify,decode,render,convert,disk720,loader,layers,indexed,zip}
+if(typeof module!=='undefined')module.exports={colors,verify,decode,render,convert,disk720,loader,layers,indexed,zip}
