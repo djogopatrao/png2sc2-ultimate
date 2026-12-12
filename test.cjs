@@ -1,0 +1,37 @@
+// Tests for the browser code. Node.js 24, no dependencies.
+const {convert,verify,decode,render,layers,disk720,loader,indexed,zip}=require('./screen.js')
+const fs=require('node:fs'),assert=require('node:assert/strict'),os=require('node:os'),path=require('node:path')
+const {execFileSync}=require('node:child_process')
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'png2sc2-'))
+async function test(){
+  const input=Uint8Array.from({length:49152*4},(_,i)=>(i*57+(i>>5)*13)%256)
+  for(const limit of [0,8,32]){
+    const doc=convert(input,{limit,dither:25})
+    const {file,img,lines}=verify(doc)
+    assert(doc.ss.length<=limit && lines.every(l=>l.length<=4))
+    const bg=[...doc.bg].map(n=>n.toString(16)).join('').match(/.{256}/g).join('\n')
+    const sprites=JSON.stringify(doc.ss)
+    assert.deepEqual(verify(layers(bg,sprites)).file,file)
+    fs.writeFileSync(path.join(tmp,'fundo.txt'),bg)
+    fs.writeFileSync(path.join(tmp,'sprites.json'),sprites)
+    const out=path.join(tmp,String(limit))
+    execFileSync(process.execPath,[path.join(__dirname,'sc2.cjs'),'build',tmp,out])
+    const get=name=>new Uint8Array(fs.readFileSync(path.join(out,name)))
+    assert.deepEqual(file,get('TELA.SC2'))
+    assert.deepEqual(disk720(loader,file),get('TELA.DSK'))
+    assert.deepEqual(verify(decode(file)).img,img)
+    assert.equal((await indexed(img))[0],137)
+    assert.equal(zip({'TELA.SC2':file})[0],80)
+    console.log('OK',limit,'sprites')
+  }
+  const doc=convert(input)
+  doc.bg.set([1,2,3])
+  assert.throws(()=>verify(doc),/Bloco inválido/)
+  assert.throws(()=>decode(new Uint8Array(15)),/SC2/)
+  const mask=Array(16).fill('.'.repeat(16));mask[0]='#...............'
+  const ss=Array.from({length:5},(_,i)=>({x:i*16,y:i,c:15,mask}))
+  assert.throws(()=>render(doc.bg,ss),/Quinto sprite/)
+  assert.throws(()=>render(doc.bg,[ss[0],ss[0]]),/Sobreposição/)
+  console.log('Validações OK')
+}
+test().finally(()=>fs.rmSync(tmp,{recursive:true,force:true}))

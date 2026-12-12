@@ -1,23 +1,40 @@
-# png2sc2 ultimate
+# png2sc2 Ultimate
 
-Guia e utilitário para criar telas estáticas de **MSX1 em SCREEN 2**, com fundo de 256×192 e sprites de 16×16.
+**[Abrir o editor no navegador](https://djogopatrao.github.io/png2sc2-ultimate/)** · [Guia de arte para MSX1](Guia-MSX1-SCREEN2.md) · [Utilitário Node.js](sc2.cjs)
 
-O [guia de conversão](Guia-MSX1-SCREEN2.md) explica como adaptar a imagem, redesenhar textos e distribuir sprites. O [script](sc2.cjs) trabalha com as camadas já preparadas. A conversão artística de um PNG ou WebP ainda exige intervenção do desenvolvedor ou agente de IA.
+Converta uma imagem para SCREEN 2, revise os detalhes com sprites e baixe o resultado para testar no MSX1. As imagens são processadas em JavaScript no próprio navegador. O editor usa as fontes do Google Fonts e a identidade visual do [Morden2](https://djogopatrao.github.io/morden2/).
 
-## Uso
+## Editor
 
-Use Node.js 24. O script utiliza apenas módulos nativos.
+1. Abra ou arraste uma imagem, um SC2 de 16 KiB com cabeçalho ou o par de camadas fundo.txt e sprites.json. Você também pode colar imagens.
+2. Escolha o enquadramento, a amostragem, o contraste, a retícula e o limite de sprites. **Converter imagem** recalcula as camadas a partir do original. Para manter edições manuais, salve as camadas antes.
+3. Compare Original, Fundo, Sprites e Resultado. O alvo usado no mapa de diferenças é a imagem quantizada antes da restrição de duas cores.
+4. Edite o fundo com lápis e preenchimento. Para uma terceira cor, selecione Sprites, clique em + e marque a origem na tela. Edite os pixels na máscara de 16×16. O modo Análise exibe a ocupação por linha.
+5. Exporte o SC2, PNG indexado, DSK ou ZIP. Para retomar um projeto, extraia o ZIP e abra os dois arquivos de camadas juntos. O original e o histórico de edições ficam em memória até fechar a página.
 
-Para extrair as camadas de um SC2 com 16 KiB de VRAM e cabeçalho de 7 bytes, execute
+A conversão minimiza o erro de cor de cada grupo de 8×1 e busca janelas de sprite que recuperam detalhes. Esse processo é heurístico. Revise textos pequenos, rostos e silhuetas. O perfil de entrada SC2 é o do guia, com preto explícito, sprites inteiros de 16×16 sem ampliação, sem Early Clock ou sobreposição opaca. Guarde os originais, pois a exportação reorganiza a VRAM.
+
+## Atalhos
+
+| Tecla | Ação |
+|---|---|
+| H / P / F / I / S | Mover, lápis, balde, conta-gotas, sprites |
+| G / B / D | Grade, limites de sprites, diferenças |
+| 0 / + / − | Ajustar, ampliar, reduzir |
+| Ctrl+Z / Ctrl+Shift+Z | Desfazer, refazer |
+
+## Executar localmente
+
+Sirva a pasta por HTTP para que o Web Worker possa carregar os scripts. Por exemplo, execute `python3 -m http.server 8000 --bind 127.0.0.1` e abra [localhost:8000](http://localhost:8000). O servidor só entrega arquivos estáticos.
+
+## Terminal e testes
+
+A CLI original continua independente. Com Node.js 24, sem instalar pacotes, use
 
 ~~~sh
 node sc2.cjs split TELA.SC2 camadas
-~~~
-
-Edite `fundo.txt` e `sprites.json` na pasta de camadas. Para validar e gerar uma nova versão, execute
-
-~~~sh
 node sc2.cjs build camadas saida
+node test.cjs
 ~~~
 
-Escolha uma pasta de destino nova a cada execução. O comando gera o SC2, imagens PNG, o relatório de sprites por linha e um disquete DSK com carregador BASIC. Para começar do zero, veja o exemplo mínimo na seção 7 do guia.
+Os dois primeiros comandos exigem destinos novos. O último testa a conversão, a validação e a equivalência dos arquivos SC2 e DSK do editor com a CLI. O exemplo mínimo da seção 7 do guia mostra como preparar as camadas manualmente.

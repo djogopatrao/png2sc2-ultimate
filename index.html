@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PNG2SC2 Ultimate — Editor de telas MSX1</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="icon.svg">
+</head>
+<body>
+<header>
+  <div class="brand"><img src="icon.svg" width="36" alt=""><div><strong>PNG2SC2</strong> <b>ULTIMATE</b><small>MSX1 · Editor de telas SCREEN 2</small></div></div>
+  <button id="open" data-icon="folder">Abrir</button>
+  <input hidden type="file" id="files" multiple accept=".png,.jpg,.jpeg,.webp,.sc2,.json,.txt,.bmp,.gif">
+  <button id="example" data-icon="image">Exemplo</button>
+  <i></i><button id="undo" title="Desfazer (Ctrl Z)" data-icon="undo"></button><button id="redo" title="Refazer (Ctrl Shift Z)" data-icon="redo"></button>
+  <div class="space"></div>
+  <button id="help" data-icon="help" title="Ajuda e atalhos"></button>
+  <button class="blue" id="save" data-icon="download">Exportar</button>
+  <a class="ruta" href="https://rutagamesltda.itch.io/" target="_blank" rel="noopener"><img src="rutagames.png" alt="RutaGames" width="60"></a>
+</header>
+<div class="body">
+<nav id="tools" aria-label="Ferramentas">
+  <button data-tool="pan" data-icon="hand" title="Mover a tela (H)"></button>
+  <button data-tool="pen" data-icon="pen" title="Lápis no fundo (P)"></button>
+  <button data-tool="fill" data-icon="fill" title="Preencher área no fundo (F)"></button>
+  <button data-tool="pick" data-icon="pick" title="Conta-gotas (I)"></button>
+  <button data-tool="sprite" data-icon="sprite" title="Editar sprites (S)"></button>
+  <hr>
+  <button id="grid" data-icon="grid" title="Grade de 8 × 1 (G)"></button>
+  <button id="boxes" data-icon="box" title="Limites dos sprites (B)"></button>
+  <button id="errors" data-icon="target" title="Destacar diferenças da imagem quantizada (D)"></button>
+  <hr><span id="ink"></span>
+</nav>
+<main>
+  <div class="row top"><h1 id="name">Farol.png</h1><span class="size">256 × 192</span>
+  <div class="space"></div><div class="seg" id="modes"><button data-view="source">Original</button><button data-view="bg">Fundo</button><button data-view="sprites">Sprites</button><button data-view="img" class="active">Resultado</button></div></div>
+  <div id="stage">
+    <div id="sheet"><canvas id="canvas" width="256" height="192"></canvas><canvas id="overlay"></canvas></div>
+    <div class="drop">Solte a imagem, o SC2 ou as duas camadas aqui</div>
+  </div>
+  <div class="row bottom"><span id="tip"></span><div class="space"></div><div class="seg"><button id="minus" title="Reduzir">−</button><output id="scale"></output><button id="plus" title="Ampliar">+</button></div><button data-icon="fit" id="fit" title="Ajustar à janela (0)"></button></div>
+</main>
+<aside>
+<section><div class="row"><h2>Paleta MSX1</h2><div class="space"></div><code id="color"></code></div><div id="palette"></div></section>
+<div class="seg tabs" id="tabs"><button data-tab="settings" class="active">Conversão</button><button data-tab="editor">Sprites</button><button data-tab="stats">Análise</button></div>
+<section id="settings">
+  <label>Enquadramento<select id="ratio"><option value="fit">Ajustar</option><option value="crop">Preencher</option><option value="stretch">Esticar</option></select></label>
+  <label>Reamostragem<select id="sample"><option value="pixel">Pixel art</option><option value="smooth">Suave</option></select></label>
+  <label>Contraste <output id="co"></output></label><input id="contrast" type="range" min="50" max="180" value="100">
+  <label>Retícula ordenada <output id="di"></output></label><input id="dither" type="range" min="0" max="100" step="5" value="0">
+  <label>Limite de sprites <output id="li"></output></label><input id="limit" type="range" min="0" max="32" value="32">
+  <div class="row"><button id="reset" data-icon="undo" title="Restaurar parâmetros"></button><button class="blue wide" id="convert" data-icon="convert">Converter imagem</button></div>
+  <p id="hint">Arraste uma imagem ou abra um SC2. O processamento acontece neste navegador.</p>
+</section>
+<section id="editor" hidden>
+<div class="row"><select id="list" aria-label="Sprite selecionado"></select><button id="new" title="Adicionar sprite no próximo clique">+</button><button id="del" title="Excluir sprite" data-icon="trash"></button></div>
+<p id="spriteHint"></p>
+<div id="spriteDetails">
+<div class="row"><label>X <input id="sx" type="number" min="0" max="240"></label><label>Y <input id="sy" type="number" min="0" max="176"></label><button id="recolor">Aplicar cor</button></div>
+<canvas id="mask" width="256" height="256"></canvas>
+<p>Clique na máscara para ligar ou apagar pixels. Use a paleta e “Aplicar cor” para recolorir.</p>
+</div>
+</section>
+<section id="stats" hidden>
+<h2>Validação da VRAM</h2><div id="report"></div>
+<h2>Sprites por linha</h2><canvas width="576" height="140" id="chart"></canvas><p id="chartInfo">Passe o cursor pelo gráfico para ver os índices.</p>
+<button id="csv" data-icon="download">Relatório CSV</button>
+</section>
+<section class="summary"><div class="row"><h2>Uso de sprites</h2><div class="space"></div><code id="count"></code></div>
+<div class="meter"><div id="bar"></div></div><div class="row"><span>Pico por linha</span><div class="space"></div><code id="peak"></code></div>
+</section>
+</aside>
+</div>
+<footer><span id="status" role="status">Preparando tela…</span><div class="space"></div><code id="pos"></code><span>MSX1</span><span>SCREEN 2</span><span>16 KiB</span></footer>
+<dialog id="modal"><div class="row"><h2 id="title"></h2><div class="space"></div><button aria-label="Fechar" id="close">×</button></div><div id="content"></div></dialog>
+<div id="notice" role="alert" hidden></div>
+<script src="screen.js"></script><script src="demo.js"></script><script src="app.js"></script>
+</body></html>
